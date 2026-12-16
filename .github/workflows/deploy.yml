@@ -3,6 +3,8 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [master]
+  workflow_dispatch:   # "Run workflow" button: redeploy master after a Pages glitch (a re-run of a
+                       # failed run can't work: it uploads a second github-pages artifact)
 
 permissions:
   pages: write      # upload artifact + trigger Pages deployment

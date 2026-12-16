@@ -848,6 +848,8 @@ export function GameCanvas({ headIdxRef, snakeLenRef, foodRef, obstaclesRef, lev
       cam.position.z = shakeZ;
 
       // ── Eat detection ──────────────────────────────────────────────────────
+      // Reset also moves the food; only a move during play is an eat.
+      if (state !== 'running' && anim.prevFood) { anim.prevFood.x = food.x; anim.prevFood.y = food.y; }
       if (anim.prevFood === null) {
         anim.prevFood = { x: food.x, y: food.y };
       } else if (anim.prevFood.x !== food.x || anim.prevFood.y !== food.y) {

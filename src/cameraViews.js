@@ -15,7 +15,7 @@
  * for a board of half-size `half`; GameCanvas and the menu preview share it.
  * Pure apart from the camera it is handed, so it is unit-tested without WebGL.
  */
-import { CELL, OBSTACLE_H } from './constants';
+import { COLS, CELL, OBSTACLE_H } from './constants';
 
 const D2R = Math.PI / 180;
 const OB_H = CELL * 0.7;               // wall block height (menu thumbnails)
@@ -220,7 +220,7 @@ export function paintViewThumb(v, w = 150, h = 90) {
   c.width = w; c.height = h;
   const x = c.getContext('2d');
   if (!x) return null;
-  const half = 130, aspect = w / h;
+  const half = COLS * CELL / 2, aspect = w / h;   // board half-size, as GameCanvas
   const rig = createCameraRig(half, 0);
   rig.setView(v.id, 0, false);
   rig.update(1e6, { x: 30, z: -20, ang: -Math.PI / 2 });   // the sketched head, heading east
@@ -236,14 +236,15 @@ export function paintViewThumb(v, w = 150, h = 90) {
   x.fillStyle = '#2f5e22'; x.fillRect(0, 0, w, h);
   poly([[-half, 0, -half], [half, 0, -half], [half, 0, half], [-half, 0, half]], '#4a9d3f');
   x.lineWidth = 0.6;
-  for (let i = 0; i <= 13; i++) {
+  for (let i = 0; i <= COLS; i++) {
     const k = -half + i * CELL;
     for (const seg of [[[k, 0, -half], [k, 0, half]], [[-half, 0, k], [half, 0, k]]]) {
       const a = toPx(seg[0]), b = toPx(seg[1]);
       if (a && b) { x.strokeStyle = 'rgba(30,70,20,.45)'; x.beginPath(); x.moveTo(...a); x.lineTo(...b); x.stroke(); }
     }
   }
-  for (const [gx, gz] of [[-70, -70], [70, -70], [-70, 70], [70, 70], [0, -110]]) {
+  // Sample blocks at fixed fractions of the board, so they stay on it at any size.
+  for (const [gx, gz] of [[-0.54, -0.54], [0.54, -0.54], [-0.54, 0.54], [0.54, 0.54], [0, -0.85]].map(([a, b]) => [a * half, b * half])) {
     const s = CELL * 0.45;
     poly([[gx - s, OB_H, gz - s], [gx + s, OB_H, gz - s], [gx + s, OB_H, gz + s], [gx - s, OB_H, gz + s]], '#7a5c33', '#3d2a14');
   }

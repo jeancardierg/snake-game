@@ -117,6 +117,7 @@ body {
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 1px;
+  min-height: 24px;   /* WCAG 2.5.8 minimum target; was 21px */
   cursor: pointer;
   transition: background 0.12s, color 0.12s;
 }
@@ -503,9 +504,11 @@ body {
     align-items: center;
   }
   .board-slot { grid-column: 1; grid-row: 1 / -1; height: 100%; min-height: 0; }
+  /* The board only needs the height, so the side column takes the width left
+     over (260–360px): wider rows wrap the buttons into fewer lines. */
   .app > .scoreboard,
   .app > .level-bar-wrap,
-  .app > .controls-hint { grid-column: 2; width: 260px; }
+  .app > .controls-hint { grid-column: 2; width: clamp(260px, calc(100vw - 100svh - 12px), 360px); }
   .app > .scoreboard    { grid-row: 1; }
   .app > .level-bar-wrap { grid-row: 2; }
   .app > .dpad          { grid-column: 2; grid-row: 3; justify-self: center; }
@@ -557,6 +560,21 @@ body {
     grid-template-rows: repeat(3, 40px);
     grid-template-columns: repeat(3, 40px);
   }
+}
+/* Landscape phones 340px tall or less (browser bars showing): the side column
+   no longer fits with 40px keys and the page scrolled, cutting off the bottom
+   buttons and board. 32px keys still clear the 24px minimum target. */
+@media (orientation: landscape) and (max-height: 340px) {
+  .dpad {
+    grid-template-rows: repeat(3, 32px);
+    grid-template-columns: repeat(3, 32px);
+  }
+}
+
+/* "Reduce motion": no entrance pops, banner bounce or score flash. Every
+   animated element's resting style is fully visible, so nothing disappears. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
 /* ── Debug HUD (?debug) ── */

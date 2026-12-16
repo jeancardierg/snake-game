@@ -57,8 +57,9 @@ import { markInput, markQueued, markDequeued, clearQueued } from '../inputDebug'
 const INIT_SNAKE = [0, 1, 2].map(i => ({ x: SPAWN_HEAD_X - i, y: SPAWN_ROW }));
 const INIT_DIR   = { x: 1, y: 0 };  // starts moving right
 
-// Seed the pool with the initial snake on module load.
-// reset() re-seeds on every game restart.
+// Seed the pool with the initial snake on module load, and again on each
+// hook's first render (ErrorBoundary's Try Again remounts the hook while the
+// pool still holds the crashed run). reset() re-seeds on every game restart.
 initPool(INIT_SNAKE);
 
 // ─── Mode persistence ─────────────────────────────────────────────────────────
@@ -166,6 +167,10 @@ function randomFood(headIdx, snakeLen, obstacles) {
 // Starting level. Constant for the lifetime of the page (the URL cannot change
 // without a reload), so it is read once here rather than per hook instance.
 const START_LEVEL = readStartLevel();
+// A ?level=N run starts at the score that reaches level N, so its level-ups and
+// progress bar behave as in a normal run. That score was not earned, so such a
+// run never writes a best score.
+const START_SCORE = START_LEVEL > 0 ? getLevel(START_LEVEL - 1).scoreNext : 0;
 
 // How long the level-up announcement stays on screen.
 const BANNER_MS = 1600;
@@ -288,7 +293,7 @@ export function useSnake({ turnSteering = false } = {}) {
 
   // ── React state (drives non-canvas UI re-renders) ───────────────────────────
   // snake and food are intentionally NOT state — GameCanvas reads refs directly.
-  const [score, setScore]       = useState(0);
+  const [score, setScore]       = useState(START_SCORE);
   const [wrap, setWrap]         = useState(readWrap);
   const [best, setBest]         = useState(() => {
     retireLegacyBestScores();
@@ -319,7 +324,7 @@ export function useSnake({ turnSteering = false } = {}) {
   // The end of the reserved runway, so it can never collide with an obstacle.
   // On 13×13: (8,6).
   const foodRef     = useRef({ x: SPAWN_RUNWAY_X, y: SPAWN_ROW });
-  const scoreRef    = useRef(0);
+  const scoreRef    = useRef(START_SCORE);
   const bestRef     = useRef(best);
   const wrapRef     = useRef(wrap);
   const levelRef    = useRef(START_LEVEL);
@@ -333,7 +338,10 @@ export function useSnake({ turnSteering = false } = {}) {
   // useRef has no lazy initialiser, so seed it on the first render instead —
   // this must be populated before the first tick, and reset() is not called on mount.
   const obstaclesRef = useRef(null);
-  if (obstaclesRef.current === null) obstaclesRef.current = buildObstacles(START_LEVEL);
+  if (obstaclesRef.current === null) {
+    initPool(INIT_SNAKE);
+    obstaclesRef.current = buildObstacles(START_LEVEL);
+  }
 
   // tickRef holds a reference to the latest tick callback.
   // startLoop's setInterval calls tickRef.current() instead of tick() directly.
@@ -484,7 +492,7 @@ export function useSnake({ turnSteering = false } = {}) {
       scoreRef.current = newScore;
       setScore(newScore);
 
-      if (!assistedRef.current && newScore > bestRef.current) {
+      if (!assistedRef.current && START_LEVEL === 0 && newScore > bestRef.current) {
         bestRef.current = newScore;
         setBest(newScore);
         try { localStorage.setItem(bestKey(wrapRef.current), String(newScore)); } catch (e) { console.warn('[useSnake] localStorage write failed:', e.message); }
@@ -677,14 +685,14 @@ export function useSnake({ turnSteering = false } = {}) {
     // plenty of free cells, so randomFood is never null here (it returns null
     // only when the whole board is occupied).
     foodRef.current = randomFood(headIdxRef.current, snakeLenRef.current, obstaclesRef.current.set);
-    scoreRef.current          = 0;
+    scoreRef.current          = START_SCORE;
     levelRef.current          = START_LEVEL;
     stateRef.current          = 'idle';
     foodsThisLevelRef.current = 0;
     speedRef.current          = getLevel(START_LEVEL).speed;
     assistedRef.current       = false;
     setAssisted(false);
-    setScore(0);
+    setScore(START_SCORE);
     setLevel(START_LEVEL);
     setState('idle');
   }, [stopLoop, clearBanner]);
@@ -726,31 +734,14 @@ export function useSnake({ turnSteering = false } = {}) {
   }, [steer, pause, reset]);
 
   useEffect(() => {
-    // Track whether the pause was triggered automatically by a tab hide,
-    // so the resume on tab restore only undoes auto-pauses (not manual ones).
-    let autoPaused = false;
+    // Pause when the tab is hidden. No auto-resume on return: the snake would
+    // move before the player's hands are back on the controls.
     const onVisibility = () => {
-      if (document.hidden) {
-        if (stateRef.current === 'running') {
-          stopLoop();
-          stateRef.current = 'paused';
-          setState('paused');
-          pauseMusic();
-          autoPaused = true;
-        }
-      } else {
-        if (autoPaused && stateRef.current === 'paused') {
-          autoPaused = false;
-          stateRef.current = 'running';
-          setState('running');
-          resumeMusic();
-          startLoop(undefined, speedRef.current);  // restore earned speed on tab restore
-        }
-      }
+      if (document.hidden && stateRef.current === 'running') pause();
     };
     document.addEventListener('visibilitychange', onVisibility);
     return () => document.removeEventListener('visibilitychange', onVisibility);
-  }, [stopLoop, startLoop]);
+  }, [pause]);
 
   useEffect(() => {
     return () => {

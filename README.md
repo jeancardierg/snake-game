@@ -413,7 +413,7 @@ Seeds the occupied set from the level's obstacle keys, adds every snake cell in 
 | Effect | Purpose |
 |--------|---------|
 | `window.addEventListener('keydown', ...)` | Keyboard input (arrows, WASD, P, Enter/Space). The key→direction map is prototype-free, so a synthetic `__proto__`/`toString` key can't resolve to an inherited property |
-| `document.addEventListener('visibilitychange', ...)` | Auto-pause on tab switch. Only an auto-pause is auto-resumed — a manual pause survives the tab coming back |
+| `document.addEventListener('visibilitychange', ...)` | Auto-pause on tab switch. The game stays paused when the tab comes back; the player resumes it |
 | Unmount cleanup | Clears the tick interval, calls `stopMusic()` (the scheduler interval would otherwise outlive the component), and clears the banner timer |
 
 ---
@@ -747,7 +747,9 @@ Open http://localhost:5173/snake-game/ in your browser.
 level — e.g. http://localhost:5173/snake-game/?level=12. Reaching a late level
 by playing takes hundreds of foods, so this is the practical way to check a
 theme, layout or track. The value is parsed defensively; anything that is not a
-finite non-negative integer is ignored.
+finite non-negative integer is ignored. The run starts at the score that reaches that level,
+so level-ups and the progress bar work as in a normal run, and it never saves a
+best score.
 
 ---
 

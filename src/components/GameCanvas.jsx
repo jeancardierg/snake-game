@@ -227,7 +227,13 @@ export function GameCanvas({ headIdxRef, snakeLenRef, foodRef, obstaclesRef, lev
     if (!canvas) return;
 
     // ── Renderer ─────────────────────────────────────────────────────────────
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    let renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    } catch {
+      // Shown by ErrorBoundary instead of three.js's raw "Error creating WebGL context."
+      throw new Error('This game needs WebGL. Turn on hardware acceleration in your browser settings, then reload.');
+    }
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type    = THREE.PCFShadowMap;  // PCFSoftShadowMap was removed in three r186
 

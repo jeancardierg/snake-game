@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><title>Snake</title>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path d="M148 46 H80 Q50 46 50 76 Q50 106 80 106 H120 Q150 106 150 136 Q150 166 120 166 H50" stroke="#4a4a58" stroke-width="31"/>
+<path d="M148 46 H80 Q50 46 50 76 Q50 106 80 106 H120 Q150 106 150 136 Q150 166 120 166 H50" pathLength="100" stroke="#141414" stroke-width="26"/>
+<path d="M148 46 H80 Q50 46 50 76 Q50 106 80 106 H120 Q150 106 150 136 Q150 166 120 166 H50" pathLength="100" stroke="#f4c518" stroke-width="26" stroke-linecap="butt" stroke-dasharray="14.5 10.5 14.5 10.5 14.5 10.5 14.5 200"/>
+<path d="M148 46 H80 Q50 46 50 76 Q50 106 80 106 H120 Q150 106 150 136 Q150 166 120 166 H50" pathLength="100" stroke="#b01818" stroke-width="26" stroke-linecap="butt" stroke-dasharray="9 16 9 16 9 16 9 200" stroke-dashoffset="-2.75"/>
+</g>
+<g transform="translate(148 46)">
+<ellipse cx="13" rx="16" ry="14" fill="#141414"/>
+<ellipse cx="9" cy="-6" rx="8" ry="3" fill="#fff" opacity=".3"/>
+<circle cx="20" cy="-7" r="3" fill="#f4c518"/><circle cx="20" cy="7" r="3" fill="#f4c518"/>
+<path d="M29 0h6M35 0l5-4M35 0l5 4" stroke="#b01818" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+</g>
+<g transform="translate(176 178)">
+<circle r="11" fill="none" stroke="#4ecca3" stroke-width="3"/><circle r="7" fill="#1c1c1c"/>
+<path d="M0-9v3M0 6v3M-9 0h3M6 0h3" stroke="#1c1c1c" stroke-width="3" stroke-linecap="round"/>
+<circle r="2.2" fill="#ff2a1a"/>
+</g>
+</svg>

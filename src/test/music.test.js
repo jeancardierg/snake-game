@@ -186,3 +186,64 @@ describe('sound effects mute preference', () => {
     }
   });
 });
+
+// ─── Pause + mute ─────────────────────────────────────────────────────────────
+// Needs a (fake) AudioContext, so this block loads fresh copies of the modules:
+// the shared audio.js caches its context, which must not leak to other tests.
+
+class FakeParam {
+  value = 1;
+  setValueAtTime() {} cancelScheduledValues() {}
+  linearRampToValueAtTime() {} exponentialRampToValueAtTime() {}
+}
+class FakeNode {
+  gain = new FakeParam(); frequency = new FakeParam();
+  connect() {} start() {} stop() {}
+}
+class FakeAudioContext {
+  state = 'running'; currentTime = 0; sampleRate = 8000; destination = {};
+  resume() { return Promise.resolve(); }
+  createGain() { return new FakeNode(); }
+  createOscillator() { return new FakeNode(); }
+  createBufferSource() { return new FakeNode(); }
+  createBuffer(_c, n) { return { getChannelData: () => new Float32Array(n) }; }
+}
+
+describe('unmuting while the game is paused', () => {
+  it('stays silent until the game resumes', async () => {
+    vi.resetModules();
+    window.AudioContext = FakeAudioContext;
+    const music = await import('../music');
+    const intervals = vi.spyOn(globalThis, 'setInterval');
+    try {
+      music.startMusic(TRACK);
+      music.pauseMusic();
+      music.setMusicEnabled(false);
+      intervals.mockClear();
+      music.setMusicEnabled(true);           // pause screen: must not restart
+      expect(intervals).not.toHaveBeenCalled();
+      music.resumeMusic();                   // Resume: the track comes back
+      expect(intervals).toHaveBeenCalledTimes(1);
+    } finally {
+      music.stopMusic();
+      delete window.AudioContext;
+    }
+  });
+
+  it('a track muted while playing restarts on unmute', async () => {
+    vi.resetModules();
+    window.AudioContext = FakeAudioContext;
+    const music = await import('../music');
+    const intervals = vi.spyOn(globalThis, 'setInterval');
+    try {
+      music.startMusic(TRACK);
+      music.setMusicEnabled(false);
+      intervals.mockClear();
+      music.setMusicEnabled(true);
+      expect(intervals).toHaveBeenCalledTimes(1);
+    } finally {
+      music.stopMusic();
+      delete window.AudioContext;
+    }
+  });
+});

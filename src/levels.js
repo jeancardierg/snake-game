@@ -41,7 +41,7 @@ export function mulberry32(seed) {
 // INIT_SNAKE from these constants, so the two can never drift apart).
 // Obstacles must never occupy those cells or the runway ahead of the head, or
 // the player would die before pressing a key. All derived from the grid size,
-// so resizing the board needs no edits here. On 10×10: head (5,5), runway 0..7.
+// so resizing the board needs no edits here. On 13×13: head (6,6), runway 0..8.
 export const SPAWN_ROW      = Math.floor(ROWS / 2);
 export const SPAWN_HEAD_X   = Math.floor(COLS / 2);
 export const SPAWN_RUNWAY_X = Math.min(COLS - 1, SPAWN_HEAD_X + 2);  // head + 2 cells ahead

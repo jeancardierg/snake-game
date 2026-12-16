@@ -48,7 +48,7 @@ import { createObstacleLayer } from '../cosmetics/obstacles';
 import { DEFAULT_VIEW, createCameraRig } from '../cameraViews';
 
 const SIZE = COLS * CELL;   // world units (260 on 13×13)
-const HALF = SIZE / 2;      // 100
+const HALF = SIZE / 2;      // 130 on 13×13
 
 // Grid cell (col,row) → world X / Z (Y is height). Scalar variants avoid the
 // per-call Vector3 allocation of cellToWorld inside the hot centerline loop.
@@ -848,6 +848,8 @@ export function GameCanvas({ headIdxRef, snakeLenRef, foodRef, obstaclesRef, lev
       cam.position.z = shakeZ;
 
       // ── Eat detection ──────────────────────────────────────────────────────
+      // Reset also moves the food; only a move during play is an eat.
+      if (state !== 'running' && anim.prevFood) { anim.prevFood.x = food.x; anim.prevFood.y = food.y; }
       if (anim.prevFood === null) {
         anim.prevFood = { x: food.x, y: food.y };
       } else if (anim.prevFood.x !== food.x || anim.prevFood.y !== food.y) {
@@ -1119,8 +1121,9 @@ export function GameCanvas({ headIdxRef, snakeLenRef, foodRef, obstaclesRef, lev
       });
       for (const t of sceneRef.current?.texCache.values() ?? []) { t.map?.dispose(); t.glow?.dispose(); }
       bodyTex.dispose(); headTex.dispose(); dotTex.dispose();
+      // No forceContextLoss(): StrictMode remounts on this same canvas, and a
+      // lost context makes the next WebGLRenderer throw ("GAME CRASHED" in dev).
       renderer.dispose();
-      renderer.forceContextLoss();
       sceneRef.current = null;
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps

@@ -157,6 +157,9 @@ describe('Wardrobe', () => {
     window.addEventListener('keydown', gameKey);
     fireEvent.keyDown(window, { key: 'p' });
     fireEvent.keyDown(window, { key: 'ArrowUp' });
+    // Shift / Caps Lock letters: the game lower-cases them, so must the guard.
+    fireEvent.keyDown(window, { key: 'W', shiftKey: true });
+    fireEvent.keyDown(window, { key: 'P' });
     expect(gameKey).not.toHaveBeenCalled();
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(h.onClose).toHaveBeenCalled();

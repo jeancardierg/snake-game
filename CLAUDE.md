@@ -114,6 +114,8 @@ Before finalizing any technical solution:
 
 ## 🔒 PROJECT-SPECIFIC (OPTIONAL — EDIT PER PROJECT)
 
+**Ponytail: ultra by default.** Work in ponytail ultra mode (github.com/dietrichgebert/ponytail): the smallest complete change, and question any part of a request the need does not justify. `.claude/settings.json` enables the plugin and sets `PONYTAIL_DEFAULT_MODE=ultra`; this line covers sessions where the plugin's hooks don't run. Switch for one session with `/ponytail lite|full|off`.
+
 Define here:
 
 - Immutable constants

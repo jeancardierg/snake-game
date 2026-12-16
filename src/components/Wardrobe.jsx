@@ -78,10 +78,12 @@ export function Wardrobe({ loadout, levelIndex, dirty, onChange, onShuffle, onSa
   // menu is open: useSnake listens on window, so stop them in the capture phase.
   // Esc closes the menu. Buttons keep their own Enter/Space activation.
   useEffect(() => {
-    const GAME_KEYS = new Set(['p', 'P', 'w', 'a', 's', 'd', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
+    // Lower-cased like useSnake's handler, so Shift / Caps Lock W can't slip through.
+    const GAME_KEYS = new Set(['p', 'w', 'a', 's', 'd', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
     const onKey = (e) => {
       if (e.key === 'Escape') { e.stopImmediatePropagation(); onClose(); return; }
-      if (GAME_KEYS.has(e.key) || e.key === 'Enter' || e.key === ' ') e.stopImmediatePropagation();
+      const key = e.key?.length === 1 ? e.key.toLowerCase() : e.key;
+      if (GAME_KEYS.has(key) || key === 'Enter' || key === ' ') e.stopImmediatePropagation();
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);

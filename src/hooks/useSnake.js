@@ -53,7 +53,7 @@ import { markInput, markQueued, markDequeued, clearQueued } from '../inputDebug'
 // ─── Initial values ───────────────────────────────────────────────────────────
 // Built from the spawn constants in levels.js, which reserve this row and the
 // runway ahead of the head from obstacle placement — one source of truth.
-// On 10×10: (5,5),(4,5),(3,5).
+// On 13×13: (6,6),(5,6),(4,6).
 const INIT_SNAKE = [0, 1, 2].map(i => ({ x: SPAWN_HEAD_X - i, y: SPAWN_ROW }));
 const INIT_DIR   = { x: 1, y: 0 };  // starts moving right
 
@@ -116,14 +116,17 @@ function readBestScore(key) {
  *
  * Development/QA aid: jumping straight to a level is the only practical way to
  * eyeball a late-game theme, layout or track. Parsed defensively — anything
- * that is not a finite non-negative integer is ignored.
+ * that is not a finite non-negative integer is ignored, and the level is capped
+ * at MAX_START_LEVEL: level setup walks every level below it (scoreNextFor), so
+ * ?level=999999999 would otherwise freeze or crash the tab.
  */
-function readStartLevel() {
+export const MAX_START_LEVEL = 999;
+export function readStartLevel() {
   try {
     const raw = new URLSearchParams(window.location.search).get('level');
     if (raw === null) return 0;
     const n = parseInt(raw, 10);
-    return Number.isFinite(n) && n >= 0 ? n : 0;
+    return Number.isFinite(n) && n >= 0 ? Math.min(n, MAX_START_LEVEL) : 0;
   } catch {
     return 0;
   }
@@ -314,7 +317,7 @@ export function useSnake({ turnSteering = false } = {}) {
   const snakeLenRef = useRef(INIT_SNAKE.length);// live segment count
 
   // The end of the reserved runway, so it can never collide with an obstacle.
-  // On 10×10: (7,5).
+  // On 13×13: (8,6).
   const foodRef     = useRef({ x: SPAWN_RUNWAY_X, y: SPAWN_ROW });
   const scoreRef    = useRef(0);
   const bestRef     = useRef(best);
@@ -670,7 +673,7 @@ export function useSnake({ turnSteering = false } = {}) {
     // Fresh board: take the level's layout as generated (it already reserves the
     // spawn row), then place food clear of both the snake and the obstacles.
     obstaclesRef.current = buildObstacles(START_LEVEL);
-    // A 3-segment snake on a 10×10 grid with at most MAX_OBSTACLES walls leaves
+    // A 3-segment snake on a 13×13 grid with at most MAX_OBSTACLES walls leaves
     // plenty of free cells, so randomFood is never null here (it returns null
     // only when the whole board is occupied).
     foodRef.current = randomFood(headIdxRef.current, snakeLenRef.current, obstaclesRef.current.set);
@@ -700,11 +703,19 @@ export function useSnake({ turnSteering = false } = {}) {
       a: { x: -1, y: 0 }, d: { x: 1, y: 0 },
     });
     const onKey = (e) => {
-      if (e.key === 'p' || e.key === 'P') { pause(); return; }
-      if ((e.key === 'Enter' || e.key === ' ') && stateRef.current === 'dead') {
+      // Browser shortcuts (Ctrl/Cmd+S, Ctrl+D, Alt+…) are not game keys.
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      // Single letters lower-cased, so WASD / P work with Caps Lock or Shift.
+      // (e.key can be undefined: Chrome autofill fires bare keydown events.)
+      const key = e.key?.length === 1 ? e.key.toLowerCase() : e.key;
+      if (key === 'p') { pause(); return; }
+      if ((key === 'Enter' || key === ' ') && stateRef.current === 'dead') {
+        // Stop the browser also "clicking" a focused toolbar button (e.g. the
+        // Walls/Wrap toggle), which would undo the player's last setting.
+        e.preventDefault();
         reset(); return;
       }
-      const dir = keyMap[e.key];
+      const dir = keyMap[key];
       if (!dir) return;
       e.preventDefault();
       markInput(e);

@@ -43,7 +43,7 @@
  */
 import { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
 import { COLS, ROWS, DIR_QUEUE_MAX } from '../constants';
-import { getLevel, speedAfterFoods, SPAWN_ROW, SPAWN_HEAD_X, SPAWN_RUNWAY_X } from '../levels';
+import { getLevel, speedAfterFoods, deadEndCells, SPAWN_ROW, SPAWN_HEAD_X, SPAWN_RUNWAY_X } from '../levels';
 import { POOL_SIZE, segPool, initPool, poolPrepend, poolGet } from '../pool';
 import { playStart, playEat, playLevelUp, playDeath } from '../audio';
 import { startMusic, stopMusic, pauseMusic, resumeMusic } from '../music';
@@ -143,24 +143,32 @@ export function readStartLevel() {
  * Returns null only when every cell is occupied (board full = game won).
  * Caller is responsible for handling null without moving the food.
  */
-function randomFood(headIdx, snakeLen, obstacles) {
+function randomFood(headIdx, snakeLen, obstacles, wrap = false) {
   // Build occupied set in one pass
   const occupied = new Set(obstacles);
+  // Dead ends of the wall layout (walls only: the body moves on) are fatal food
+  // spots; avoid them unless they are all that is left.
+  const traps = deadEndCells(occupied, wrap);
   for (let i = 0; i < snakeLen; i++) {
     const s = segPool[(headIdx + i) % POOL_SIZE];
     occupied.add(s.x * ROWS + s.y);
   }
 
-  // Collect all free cells
+  // Collect all free cells, and the safe subset
   const free = [];
+  const safe = [];
   for (let x = 0; x < COLS; x++) {
     for (let y = 0; y < ROWS; y++) {
-      if (!occupied.has(x * ROWS + y)) free.push({ x, y });
+      const k = x * ROWS + y;
+      if (occupied.has(k)) continue;
+      free.push({ x, y });
+      if (!traps.has(k)) safe.push({ x, y });
     }
   }
 
   if (free.length === 0) return null;  // board full
-  const cell = free[Math.floor(Math.random() * free.length)];
+  const pool = safe.length > 0 ? safe : free;
+  const cell = pool[Math.floor(Math.random() * pool.length)];
   return { ...cell };
 }
 
@@ -533,8 +541,8 @@ export function useSnake({ turnSteering = false } = {}) {
       const newFood =
         (ob.pending?.length > 0 &&
           randomFood(headIdxRef.current, snakeLenRef.current,
-            [...ob.set, ...ob.pending.map(c => c.x * ROWS + c.y)])) ||
-        randomFood(headIdxRef.current, snakeLenRef.current, ob.set);
+            [...ob.set, ...ob.pending.map(c => c.x * ROWS + c.y)], wrapRef.current)) ||
+        randomFood(headIdxRef.current, snakeLenRef.current, ob.set, wrapRef.current);
       if (newFood) {
         foodRef.current = newFood;
       }
@@ -684,7 +692,7 @@ export function useSnake({ turnSteering = false } = {}) {
     // A 3-segment snake on a 13×13 grid with at most MAX_OBSTACLES walls leaves
     // plenty of free cells, so randomFood is never null here (it returns null
     // only when the whole board is occupied).
-    foodRef.current = randomFood(headIdxRef.current, snakeLenRef.current, obstaclesRef.current.set);
+    foodRef.current = randomFood(headIdxRef.current, snakeLenRef.current, obstaclesRef.current.set, wrapRef.current);
     scoreRef.current          = START_SCORE;
     levelRef.current          = START_LEVEL;
     stateRef.current          = 'idle';

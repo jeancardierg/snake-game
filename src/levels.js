@@ -332,6 +332,55 @@ export function isReachable(obstacles) {
 }
 
 /**
+ * Free cells inside a 1-wide dead end of the layout (keys x*ROWS+y), given the
+ * blocked cell keys. A snake longer than one cell cannot turn around in a 1-wide
+ * branch, so food there is reachable but eating it is certain death (the screenshot
+ * case: a cell walled on three sides). Found by repeatedly peeling free cells with
+ * at most one free neighbour; cells on a loop or in a 2-wide area survive.
+ */
+export function deadEndCells(blocked, wrap = false) {
+  const isFree = (k) => !blocked.has(k);
+  const neighbours = (k) => {
+    const x = Math.floor(k / ROWS);
+    const y = k % ROWS;
+    const out = [];
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      let nx = x + dx;
+      let ny = y + dy;
+      if (wrap) {
+        nx = (nx + COLS) % COLS;
+        ny = (ny + ROWS) % ROWS;
+      } else if (nx < 0 || nx >= COLS || ny < 0 || ny >= ROWS) continue;
+      const nk = cellKey(nx, ny);
+      if (isFree(nk)) out.push(nk);
+    }
+    return out;
+  };
+
+  const dead = new Set();
+  const degree = new Map();
+  const stack = [];
+  for (let k = 0; k < COLS * ROWS; k++) {
+    if (!isFree(k)) continue;
+    const d = neighbours(k).length;
+    degree.set(k, d);
+    if (d <= 1) stack.push(k);
+  }
+  while (stack.length) {
+    const k = stack.pop();
+    if (dead.has(k)) continue;
+    dead.add(k);
+    for (const nk of neighbours(k)) {
+      if (dead.has(nk)) continue;
+      const d = degree.get(nk) - 1;
+      degree.set(nk, d);
+      if (d <= 1) stack.push(nk);
+    }
+  }
+  return dead;
+}
+
+/**
  * Build the obstacle layout for level n.
  * Always returns a reachable layout — falling back to an empty board if the
  * generated pattern cannot be made valid within MAX_ATTEMPTS.

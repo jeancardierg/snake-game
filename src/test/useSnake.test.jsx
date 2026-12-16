@@ -13,6 +13,7 @@ import { renderHook, act } from '@testing-library/react';
 import {
   useSnake, buildObstacles, spawnExclusions, LOOKAHEAD,
   placePendingObstacles, HEAD_CLEARANCE, bestKey, LEGACY_BEST_KEYS,
+  readStartLevel, MAX_START_LEVEL,
 } from '../hooks/useSnake';
 import { COLS, ROWS, DIR } from '../constants';
 import { getLevel, SPAWN_ROW, SPAWN_HEAD_X } from '../levels';
@@ -842,5 +843,87 @@ describe('autopilot', () => {
     act(() => result.current.toggleAutopilot());
     for (let i = 0; i < COLS + 2; i++) tick();
     expect(result.current.state).toBe('running');
+  });
+});
+
+// ─── Keyboard ─────────────────────────────────────────────────────────────────
+
+/** Dispatch a cancelable keydown on window; returns the event. */
+function key(init) {
+  const e = new KeyboardEvent('keydown', { cancelable: true, ...init });
+  act(() => { window.dispatchEvent(e); });
+  return e;
+}
+
+describe('keyboard', () => {
+  it('steers with Shift / Caps Lock letters (W arrives as "W")', () => {
+    const { result } = renderHook(() => useSnake());
+    const e = key({ key: 'W', shiftKey: true });
+    expect(result.current.state).toBe('running');
+    expect(e.defaultPrevented).toBe(true);
+  });
+
+  it('pauses on upper-case P', () => {
+    const { result } = renderHook(() => useSnake());
+    key({ key: 'w' });
+    key({ key: 'P' });
+    expect(result.current.state).toBe('paused');
+  });
+
+  it('leaves browser shortcuts alone (Ctrl+S, Cmd+D, Alt+A)', () => {
+    const { result } = renderHook(() => useSnake());
+    for (const init of [{ key: 's', ctrlKey: true }, { key: 'd', metaKey: true }, { key: 'a', altKey: true }]) {
+      const e = key(init);
+      expect(e.defaultPrevented).toBe(false);
+    }
+    expect(result.current.state).toBe('idle');
+  });
+
+  it('restarts on Space / Enter after death and blocks the focused button\'s click', () => {
+    for (const k of [' ', 'Enter']) {
+      const { result, unmount } = renderHook(() => useSnake());
+      key({ key: 'ArrowUp' });
+      act(() => { vi.advanceTimersByTime(getLevel(0).speed * 8); });
+      expect(result.current.state).toBe('dead');
+      const e = key({ key: k });
+      expect(result.current.state).toBe('idle');
+      // Without this the browser also clicks a focused toolbar button, e.g.
+      // flipping Walls/Wrap back right after the player chose it.
+      expect(e.defaultPrevented).toBe(true);
+      unmount();
+    }
+  });
+
+  it('ignores keydown events without a key (Chrome autofill)', () => {
+    const { result } = renderHook(() => useSnake());
+    expect(() => key({})).not.toThrow();
+    expect(result.current.state).toBe('idle');
+  });
+});
+
+// ─── ?level=N ─────────────────────────────────────────────────────────────────
+
+describe('readStartLevel', () => {
+  afterEach(() => { window.history.replaceState(null, '', '/'); });
+
+  it('reads a normal level', () => {
+    window.history.replaceState(null, '', '/?level=7');
+    expect(readStartLevel()).toBe(7);
+  });
+
+  it('caps huge levels, which would otherwise freeze the tab', () => {
+    window.history.replaceState(null, '', '/?level=999999999');
+    expect(readStartLevel()).toBe(MAX_START_LEVEL);
+    // Building the capped level stays cheap.
+    const t = performance.now();
+    getLevel(MAX_START_LEVEL);
+    expect(performance.now() - t).toBeLessThan(500);
+  });
+
+  it('ignores junk', () => {
+    for (const q of ['?level=-3', '?level=abc', '']) {
+      window.history.replaceState(null, '', '/' + q);
+      expect(readStartLevel()).toBe(0);
+    }
   });
 });

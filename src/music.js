@@ -86,6 +86,7 @@ let pattern      = null;   // current compiled pattern
 let currentTrack = null;   // descriptor of the track in play (for resume/unmute)
 let step         = 0;      // next step index to schedule
 let nextNoteTime = 0;      // AudioContext time of that step
+let paused       = false;  // game paused: unmuting must not restart the track
 
 const LOOKAHEAD_MS   = 25;    // how often the scheduler wakes
 const SCHEDULE_AHEAD = 0.15;  // seconds of notes queued ahead of the clock
@@ -118,7 +119,7 @@ export function setMusicEnabled(next) {
   }
   if (!enabled) {
     stopMusic({ keepTrack: true });
-  } else if (currentTrack) {
+  } else if (currentTrack && !paused) {
     startMusic(currentTrack);
   }
 }
@@ -194,6 +195,7 @@ function scheduler() {
  */
 export function startMusic(track) {
   currentTrack = track ?? currentTrack;
+  paused = false;
   if (!enabled || !currentTrack) return;
 
   const ac = getCtx();
@@ -248,12 +250,15 @@ export function stopMusic({ keepTrack = false } = {}) {
 
 /** Suspend playback, keeping the current track for resumeMusic(). */
 export function pauseMusic() {
+  // Set even while muted, so unmuting on the pause screen stays silent.
+  paused = true;
   if (timer === null) return;
   stopMusic({ keepTrack: true });
 }
 
 /** Resume the track suspended by pauseMusic(). No-op if nothing was playing. */
 export function resumeMusic() {
+  paused = false;
   if (!currentTrack || timer !== null) return;
   startMusic(currentTrack);
 }

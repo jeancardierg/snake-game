@@ -395,8 +395,8 @@ export function createPreview(canvas) {
     cancelAnimationFrame(raf);
     for (const t of textures.values()) { t?.map?.dispose?.(); t?.glow?.dispose?.(); t?.dispose?.(); }
     disposeTree(scene);
+    // No forceContextLoss(): a StrictMode remount reuses this canvas (see GameCanvas).
     renderer.dispose();
-    renderer.forceContextLoss();
   }
 
   return { setLoadout, setView, dispose };

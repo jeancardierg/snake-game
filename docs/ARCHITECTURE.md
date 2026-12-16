@@ -558,7 +558,7 @@ Prefixes all asset URLs so the app works at `https://jeancardierg.github.io/snak
 
 ### `deploy.yml`
 
-GitHub Actions workflow on push to `master`:
+GitHub Actions workflow on push to `master`, or by hand with **Run workflow**:
 
 1. Checkout + Node 22 setup with npm cache
 2. `npm ci` — clean install from lockfile

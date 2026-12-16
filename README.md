@@ -129,7 +129,7 @@ best score.
 
 ## Deployment
 
-Deployment is fully automatic. Every push to `master` triggers the GitHub Actions workflow in `.github/workflows/deploy.yml`, which lints, tests, audits, builds the project, and pushes it to the `github-pages` environment.
+Deployment is fully automatic. Every push to `master` triggers the GitHub Actions workflow in `.github/workflows/deploy.yml`, which lints, tests, audits, builds the project, and pushes it to the `github-pages` environment. If a deploy fails on a GitHub glitch, redeploy with **Actions → Deploy to GitHub Pages → Run workflow** on `master`; re-running the failed run doesn't work, because it uploads a second Pages artifact.
 
 ```bash
 git add .

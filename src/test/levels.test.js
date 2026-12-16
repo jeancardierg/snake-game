@@ -12,7 +12,7 @@
 import { describe, it, expect } from 'vitest';
 import { COLS, ROWS, MAX_OBSTACLES } from '../constants';
 import {
-  getLevel, mulberry32, isReachable, generateObstacles,
+  getLevel, mulberry32, isReachable, generateObstacles, deadEndCells,
   foodsForLevel, scoreNextFor, SPAWN_ROW, SPAWN_RUNWAY_X, SPAWN_HEAD_X,
   obstacleTarget,
 } from '../levels';
@@ -231,6 +231,40 @@ describe('isReachable', () => {
 
   it('accepts a barrier that leaves a way around', () => {
     expect(isReachable([{ x: 1, y: 0 }])).toBe(true);
+  });
+});
+
+describe('deadEndCells', () => {
+  const k = (x, y) => x * ROWS + y;
+  const keys = (cells) => new Set(cells.map(([x, y]) => k(x, y)));
+
+  it('finds nothing on an empty board', () => {
+    expect(deadEndCells(new Set()).size).toBe(0);
+  });
+
+  it('flags a cell walled on three sides (reported bug layout)', () => {
+    // (2,3) with walls at (1,3), (2,2), (2,4): only exit is (3,3)
+    const dead = deadEndCells(keys([[1, 3], [2, 2], [2, 4]]));
+    expect([...dead]).toEqual([k(2, 3)]);
+  });
+
+  it('flags a whole 1-wide dead-end corridor but not its mouth', () => {
+    // Corridor x=1, y=0..2 between walls at x=0 and x=2, open at y=3
+    const dead = deadEndCells(keys([[0, 0], [0, 1], [0, 2], [2, 0], [2, 1], [2, 2]]));
+    expect(dead).toEqual(new Set([k(1, 0), k(1, 1), k(1, 2)]));
+  });
+
+  it('keeps a 2-wide pocket, where the snake can turn around', () => {
+    // 2x2 room at (1..2, 0..1), walls around except the bottom
+    const dead = deadEndCells(keys([[0, 0], [0, 1], [3, 0], [3, 1]]));
+    expect(dead.size).toBe(0);
+  });
+
+  it('treats a board edge as open in wrap mode', () => {
+    // (0,0) walled right and below: dead in classic, has wrap neighbours otherwise
+    const walls = keys([[1, 0], [0, 1]]);
+    expect(deadEndCells(walls).has(k(0, 0))).toBe(true);
+    expect(deadEndCells(walls, true).has(k(0, 0))).toBe(false);
   });
 });
 

@@ -3,7 +3,7 @@
  *
  * Covers the state machine, tick loop, direction queue, level progression,
  * localStorage persistence, wrap-around mode, and visibility-change
- * auto-pause/resume.
+ * auto-pause.
  *
  * Uses @testing-library/react's renderHook + act so the hook runs in a
  * realistic React environment with proper batching and effect flushing.
@@ -42,9 +42,9 @@ function placeFoodAhead(result) {
   });
 }
 
-// The pool is module-level state shared by every hook instance, and useSnake
-// does not re-seed it on mount (only reset() does). Any test that calls
-// initPool directly would otherwise leak its snake into the tests that follow.
+// The pool is module-level state shared by every hook instance. useSnake
+// re-seeds it on mount, but tests that call initPool without a hook would
+// otherwise leak their snake into the tests that follow.
 // Same derivation as useSnake's INIT_SNAKE (board centre, heading right).
 const INIT_SNAKE = [0, 1, 2].map(i => ({ x: SPAWN_HEAD_X - i, y: SPAWN_ROW }));
 const CLASSIC_BEST = bestKey(false);
@@ -729,7 +729,7 @@ describe('visibility change', () => {
     expect(result.current.state).toBe('paused');
   });
 
-  it('auto-resumes when tab becomes visible after auto-pause', () => {
+  it('stays paused when the tab comes back (no auto-resume)', () => {
     const { result } = renderHook(() => useSnake());
     act(() => result.current.applyDir(DIR.UP));
 
@@ -741,7 +741,7 @@ describe('visibility change', () => {
       Object.defineProperty(document, 'hidden', { value: false, configurable: true });
       document.dispatchEvent(new Event('visibilitychange'));
     });
-    expect(result.current.state).toBe('running');
+    expect(result.current.state).toBe('paused');
   });
 
   it('does NOT auto-resume after a manual pause', () => {
@@ -901,7 +901,48 @@ describe('keyboard', () => {
   });
 });
 
+// ─── Remount (ErrorBoundary Try Again) ───────────────────────────────────────
+
+describe('remount', () => {
+  it('re-seeds the snake instead of reusing the previous run\'s cells', () => {
+    const first = renderHook(() => useSnake());
+    first.unmount();
+    initPool([{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 2, y: 0 }]);   // what a crashed run left behind
+    const { result } = renderHook(() => useSnake());
+    const head = segPool[result.current.headIdxRef.current % POOL_SIZE];
+    expect({ x: head.x, y: head.y }).toEqual(INIT_SNAKE[0]);
+  });
+});
+
 // ─── ?level=N ─────────────────────────────────────────────────────────────────
+
+describe('starting at ?level=N', () => {
+  afterEach(() => { window.history.replaceState(null, '', '/'); vi.resetModules(); });
+
+  it('starts at the score that reaches level N and never saves a best', async () => {
+    window.history.replaceState(null, '', '/?level=3');
+    vi.resetModules();
+    const { useSnake: useSnakeAt } = await import('../hooks/useSnake');
+    const { getLevel: levelAt } = await import('../levels');
+    const pool = await import('../pool');
+    const { result } = renderHook(() => useSnakeAt());
+    const start = levelAt(2).scoreNext;
+    expect(result.current.levelIndex).toBe(3);
+    expect(result.current.score).toBe(start);
+
+    // Eat once along the reserved runway (straight ahead of the head).
+    act(() => result.current.applyDir(DIR.RIGHT));   // starts the run
+    act(() => {
+      const h = pool.segPool[result.current.headIdxRef.current % pool.POOL_SIZE];
+      result.current.foodRef.current = { x: h.x + 1, y: h.y };
+    });
+    act(() => { vi.advanceTimersByTime(levelAt(3).speed); });
+    expect(result.current.score).toBe(start + 10);
+    expect(result.current.best).toBe(0);
+    expect(localStorage.getItem(CLASSIC_BEST)).toBeNull();
+  });
+});
+
 
 describe('readStartLevel', () => {
   afterEach(() => { window.history.replaceState(null, '', '/'); });

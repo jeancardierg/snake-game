@@ -14,6 +14,7 @@
  *       <Overlay>    idle / paused (+ Customize) / dead screens (absolute, over the canvas)
  *   <DPad>         touch devices only
  *   controls-hint  keyboard shortcuts + Pause, Reset, Music, SFX, Customize, 2D/3D, mode, Autopilot and Full screen buttons
+ *                  (touch screens: Pause, Reset, Customize, More; the rest is in <MoreSheet>)
  *
  * Landscape phones switch to board-left / controls-right (see index.css).
  *
@@ -35,6 +36,7 @@ import { isMusicEnabled, setMusicEnabled } from './music';
 import { isSfxEnabled, setSfxEnabled } from './audio';
 import { Wardrobe } from './components/Wardrobe';
 import { HomeScreenHelp } from './components/HomeScreenHelp';
+import { MoreSheet } from './components/MoreSheet';
 import { useWakeLock } from './hooks/useWakeLock';
 import { loadLoadout, saveLoadout, randomLoadout } from './cosmetics/loadout';
 import { DEFAULT_VIEW, turnSteering, loadLast3dView, saveLast3dView } from './cameraViews';
@@ -108,7 +110,8 @@ export default function App() {
   }, []);
   // Tapping the tip opens step-by-step instructions (pauses a running game).
   const [homeHelp, setHomeHelp] = useState(false);
-  const openHomeHelp  = useCallback(() => { if (state === 'running') pause(); setHomeHelp(true); }, [state, pause]);
+  const [more, setMore] = useState(false);   // touch-screen More sheet (see the bottom bar)
+  const openHomeHelp  = useCallback(() => { if (state === 'running') pause(); setMore(false); setHomeHelp(true); }, [state, pause]);
   const closeHomeHelp = useCallback(() => setHomeHelp(false), []);
 
   // Touch device: start-screen instructions talk about swipes and the D-pad
@@ -204,6 +207,81 @@ export default function App() {
     return () => ro.disconnect();
   }, []);
 
+  // ── Bottom-bar button groups ────────────────────────────────────────────────
+  // Built once: in the bar on desktop, in the More sheet on touch screens.
+  const openMore  = useCallback(() => { if (state === 'running') pause(); setMore(true); }, [state, pause]);
+  const closeMore = useCallback(() => setMore(false), []);
+  const soundBtns = (
+    <>
+      <button
+        className="ctrl-btn"
+        onClick={toggleMusic}
+        aria-pressed={musicOn}
+        aria-label={musicOn ? 'Mute music' : 'Unmute music'}
+      >
+        {musicOn ? '🔊 Music' : '🔇 Music'}
+      </button>
+      <button
+        className="ctrl-btn"
+        onClick={toggleSfx}
+        aria-pressed={sfxOn}
+        aria-label={sfxOn ? 'Mute sound effects' : 'Unmute sound effects'}
+      >
+        {sfxOn ? '🔔 SFX' : '🔕 SFX'}
+      </button>
+    </>
+  );
+  const modeBtns = (
+    <>
+      <button
+        className="ctrl-btn"
+        onClick={toggleView}
+        aria-pressed={saved.view !== DEFAULT_VIEW}
+        aria-label={saved.view === DEFAULT_VIEW ? 'Switch to 3D view' : 'Switch to 2D view'}
+        title="Pick the 3D view in Customize → View (V)"
+      >
+        {saved.view === DEFAULT_VIEW ? '▦ 2D' : '🧊 3D'}
+      </button>
+      <button
+        className="ctrl-btn"
+        onClick={toggleWrap}
+        disabled={runActive}
+        aria-pressed={wrap}
+        aria-label={wrap ? 'Switch to classic walls' : 'Switch to wrap-around walls'}
+        title={runActive ? 'Mode can be changed before a run or after game over' : undefined}
+      >
+        {wrap ? '🌀 Wrap' : '🧱 Walls'}
+      </button>
+      <button
+        className="ctrl-btn"
+        onClick={toggleAutopilot}
+        aria-pressed={autopilot}
+        aria-label={autopilot ? 'Turn autopilot off' : 'Turn autopilot on'}
+        title="The snake steers itself. Steer to take over. Runs that use autopilot don't set a best score."
+      >
+        {autopilot ? '🤖 Auto: on' : '🤖 Auto: off'}
+      </button>
+      {fsSupported && (
+        <button
+          className="ctrl-btn"
+          onClick={() => toggleFullscreen()}
+          aria-pressed={fsOn}
+          aria-label={fsOn ? 'Exit full screen' : 'Enter full screen'}
+          title="Full screen (F)"
+        >
+          {fsOn ? '⤡ Exit full' : '⛶ Full screen'}
+        </button>
+      )}
+    </>
+  );
+  // iPhone-only tip: on the start screen and in the More sheet, not in the bar.
+  const homeTipEl = homeTip && (
+    <p className="home-tip" role="note">
+      <button className="home-tip-open" onClick={openHomeHelp}>📲 Play full screen: Add to Home Screen · <u>How?</u></button>
+      <button className="home-tip-close" onClick={closeHomeTip} aria-label="Hide tip">✕</button>
+    </p>
+  );
+
   return (
     <div className="app" ref={appRef}>
       {/* Top bar: score + level badge + best */}
@@ -248,6 +326,7 @@ export default function App() {
             touch={touch}
             wrap={wrap}
             turn={turnSteer}
+            tip={homeTipEl}
           />
         </div>
       </div>
@@ -273,76 +352,29 @@ export default function App() {
       {/* Mobile D-Pad (hidden on desktop via CSS media query) */}
       <DPad onDir={steer} levelIndex={levelIndex} turn={turnSteer} />
 
-      {/* Keyboard hint + quick-action buttons */}
+      {/* Keyboard hint + quick-action buttons. Touch screens get one row
+          (Pause · Reset · Customize · More) so the board keeps its height and
+          the buttons can be 44px; the rest opens in the More sheet. */}
       <div className="controls-hint">
         <span>{turnSteer ? 'A / D / ◀ ▶ turn · Swipe' : 'WASD / Arrows / Swipe'}</span>
         <button className="ctrl-btn" onClick={pause}>
           {state === 'paused' ? '▶ Resume' : '⏸ Pause'}
         </button>
         <button className="ctrl-btn" onClick={reset}>↺ Reset</button>
-        <button
-          className="ctrl-btn"
-          onClick={toggleMusic}
-          aria-pressed={musicOn}
-          aria-label={musicOn ? 'Mute music' : 'Unmute music'}
-        >
-          {musicOn ? '🔊 Music' : '🔇 Music'}
-        </button>
-        <button
-          className="ctrl-btn"
-          onClick={toggleSfx}
-          aria-pressed={sfxOn}
-          aria-label={sfxOn ? 'Mute sound effects' : 'Unmute sound effects'}
-        >
-          {sfxOn ? '🔔 SFX' : '🔕 SFX'}
-        </button>
+        {!touch && soundBtns}
         <button className="ctrl-btn" onClick={openWardrobe}>🎨 Customize</button>
-        <button
-          className="ctrl-btn"
-          onClick={toggleView}
-          aria-pressed={saved.view !== DEFAULT_VIEW}
-          aria-label={saved.view === DEFAULT_VIEW ? 'Switch to 3D view' : 'Switch to 2D view'}
-          title="Pick the 3D view in Customize → View (V)"
-        >
-          {saved.view === DEFAULT_VIEW ? '▦ 2D' : '🧊 3D'}
-        </button>
-        <button
-          className="ctrl-btn"
-          onClick={toggleWrap}
-          disabled={runActive}
-          aria-pressed={wrap}
-          aria-label={wrap ? 'Switch to classic walls' : 'Switch to wrap-around walls'}
-          title={runActive ? 'Mode can be changed before a run or after game over' : undefined}
-        >
-          {wrap ? '🌀 Wrap' : '🧱 Walls'}
-        </button>
-        <button
-          className="ctrl-btn"
-          onClick={toggleAutopilot}
-          aria-pressed={autopilot}
-          aria-label={autopilot ? 'Turn autopilot off' : 'Turn autopilot on'}
-          title="The snake steers itself. Steer to take over. Runs that use autopilot don't set a best score."
-        >
-          {autopilot ? '🤖 Auto: on' : '🤖 Auto: off'}
-        </button>
-        {fsSupported && (
-          <button
-            className="ctrl-btn"
-            onClick={() => toggleFullscreen()}
-            aria-pressed={fsOn}
-            aria-label={fsOn ? 'Exit full screen' : 'Enter full screen'}
-            title="Full screen (F)"
-          >
-            {fsOn ? '⤡ Exit full' : '⛶ Full screen'}
-          </button>
-        )}
-        {homeTip && (
-          <p className="home-tip" role="note">
-            <button className="home-tip-open" onClick={openHomeHelp}>📲 Play full screen: Add to Home Screen · <u>How?</u></button>
-            <button className="home-tip-close" onClick={closeHomeTip} aria-label="Hide tip">✕</button>
-          </p>
-        )}
+        {touch
+          ? <button className="ctrl-btn" onClick={openMore} aria-haspopup="dialog">⚙ More</button>
+          : modeBtns}
       </div>
+
+      {more && (
+        <MoreSheet onClose={closeMore}>
+          {soundBtns}
+          {modeBtns}
+          {homeTipEl}
+        </MoreSheet>
+      )}
     </div>
   );
 }

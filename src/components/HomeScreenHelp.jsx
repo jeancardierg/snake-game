@@ -1,7 +1,7 @@
 /**
  * HomeScreenHelp — step-by-step "Add to Home Screen" dialog for iPhone.
  *
- * Opened by tapping the iPhone-only full screen tip in the bottom bar. iPhone
+ * Opened by tapping the iPhone-only full screen tip (start screen or More). iPhone
  * browsers can't go full screen from a web page, so installing to the Home
  * Screen is the only way. The Share button lives in a different place in
  * each browser, so the steps follow the browser in use.

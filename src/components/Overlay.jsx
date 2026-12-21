@@ -24,6 +24,7 @@
  *   touch       boolean   — touch device: hints name swipes / buttons, not keys
  *   wrap        boolean   — wrap-around mode (edges are safe)
  *   turn        boolean   — turn steering (Chase cam): left / right only
+ *   tip         node      — shown at the bottom of the start screen (iPhone Add to Home Screen tip)
  */
 import { getLevel } from '../levels';
 import { startHint } from '../hints';
@@ -40,7 +41,7 @@ function LevelBanner({ level }) {
   );
 }
 
-export function Overlay({ state, score, levelIndex, banner, onReset, onPause, onCustomize, assisted, touch = false, wrap = false, turn = false }) {
+export function Overlay({ state, score, levelIndex, banner, onReset, onPause, onCustomize, assisted, touch = false, wrap = false, turn = false, tip = null }) {
   // During active play, render nothing but the level-up banner (if any) — the
   // canvas must stay visible and interactive.
   if (state === 'running') {
@@ -60,6 +61,7 @@ export function Overlay({ state, score, levelIndex, banner, onReset, onPause, on
         </ul>
         <p className="overlay-hint overlay-start" style={{ color: level.color }}>{startHint({ touch, turn })}</p>
         <p className="overlay-hint small">{touch ? 'Pause anytime with ⏸' : 'P to pause'}</p>
+        {tip}
       </div>
     );
   }

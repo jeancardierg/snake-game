@@ -39,6 +39,7 @@ snake-game/                     # repo root (package name is "snake-react")
 │   │   ├── GameCanvas.jsx      # WebGL renderer (three.js)
 │   │   ├── HomeScreenHelp.jsx  # iPhone "Add to Home Screen" steps dialog
 │   │   ├── LevelBar.jsx        # Progress bar to next level
+│   │   ├── MoreSheet.jsx       # Touch-screen sheet for the bottom-bar buttons beyond the first row
 │   │   ├── Overlay.jsx         # Idle / Paused / Game Over screens
 │   │   ├── Scoreboard.jsx      # Score, best score, level badge + pause button
 │   │   ├── Wardrobe.jsx        # Customize menu (skins, hats, tails, food, boards, view)
@@ -107,7 +108,9 @@ App.jsx
   ├── <GameCanvas>        ← reads refs: headIdxRef, snakeLenRef, foodRef, obstaclesRef (+ levelIndex, stateRef, wrap) → renders via WebGL
   ├── <DPad>              ← calls: applyDir
   ├── <Overlay>           ← reads: state, score, levelIndex, banner
-  └── controls-hint       ← Pause / Reset buttons + music mute toggle (music.js) + mode toggle (calls toggleWrap)
+  ├── controls-hint       ← Pause / Reset / Customize + music, SFX, 2D/3D, walls/wrap, autopilot, full screen
+  │                         (touch screens: one row, Pause / Reset / Customize / More)
+  └── <MoreSheet>         ← touch screens: the other buttons + the iPhone Add to Home Screen tip
 ```
 
 Level data is not part of that flow: `getLevel(n)` in `levels.js` is a pure, memoized function, so every component derives speed, theme, identifier and music from `levelIndex` on its own rather than threading a level object through props.
@@ -596,6 +599,7 @@ Modules added after the reference above was written. Each file opens with a doc 
 | `swipe.js` | Swipe direction from finger travel, so the snake turns mid-gesture. Pure |
 | `hooks/useWakeLock.js` | Screen Wake Lock while the snake moves; no-op where the API is missing |
 | `components/HomeScreenHelp.jsx` | iPhone "Add to Home Screen" steps, per browser |
+| `components/MoreSheet.jsx` | Touch screens keep one row of 44px buttons (Pause, Reset, Customize, More) so the board stays big; More opens this sheet with the rest |
 | `components/Wardrobe.jsx`, `components/WardrobePreview.jsx` | The Customize menu and its live 3D preview |
 | `cosmetics/*` | Skins, hats, tails, foods, boards, themed obstacles, the saved loadout, menu thumbnails and the preview scene |
 

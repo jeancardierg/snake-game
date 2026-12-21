@@ -430,6 +430,29 @@ body {
 }
 .home-tip-close:focus-visible { outline: 2px solid #4ecca3; outline-offset: 2px; }
 
+/* On the start screen the tip sits in the overlay's column, not on its own row. */
+.overlay .home-tip { flex-basis: auto; }
+
+/* ── Touch screens: one-row bottom bar ──
+   Pause · Reset · Customize · More, at the 44px touch target size Apple and
+   Google ask for. The other buttons live in the More sheet. The scoreboard
+   Pause is hidden: the bar has one. */
+@media (pointer: coarse) {
+  .controls-hint { flex-wrap: nowrap; gap: 6px; }
+  .controls-hint > .ctrl-btn { flex: 1 1 auto; padding: 4px 6px; white-space: nowrap; }
+  .ctrl-btn, .overlay-btn { min-height: 44px; }
+  .level-pause-btn { display: none; }
+  .home-tip-open { min-height: 44px; }
+  .home-tip-close { min-width: 44px; min-height: 44px; }
+}
+.more-sheet-btns {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.more-sheet-btns > .ctrl-btn { flex: 1 1 40%; min-height: 44px; font-size: 14px; }
+
 /* Add to Home Screen instructions (dialog; reuses the .ward-modal backdrop) */
 .home-help {
   width: min(380px, 100%);
@@ -512,7 +535,12 @@ body {
   .app > .scoreboard    { grid-row: 1; }
   .app > .level-bar-wrap { grid-row: 2; }
   .app > .dpad          { grid-column: 2; grid-row: 3; justify-self: center; }
-  .app > .controls-hint { grid-row: 4; flex-wrap: wrap; justify-content: center; }
+  .app > .controls-hint { grid-row: 4; justify-content: center; }
+}
+/* Touch landscape: the side column is too narrow for four labels in a row, so
+   each button stacks its icon over its word, like a tab bar. */
+@media (orientation: landscape) and (max-height: 520px) and (pointer: coarse) {
+  .controls-hint > .ctrl-btn { flex: 1 1 0; min-width: 0; padding: 2px; font-size: 11px; line-height: 1.2; white-space: normal; }
 }
 
 /* ── Score flash animation ── */
@@ -552,25 +580,6 @@ body {
   .score-value { font-size: 18px; }
   .level-card-center { flex-direction: row; gap: 8px; }
 }
-/* Only the shortest screens trade 4px of D-pad key for board space; 40px keys
-   stay well above the WCAG 2.5.8 minimum target size (24px). */
-@media (pointer: coarse) and (max-height: 620px),
-       (orientation: landscape) and (max-height: 520px) {
-  .dpad {
-    grid-template-rows: repeat(3, 40px);
-    grid-template-columns: repeat(3, 40px);
-  }
-}
-/* Landscape phones 340px tall or less (browser bars showing): the side column
-   no longer fits with 40px keys and the page scrolled, cutting off the bottom
-   buttons and board. 32px keys still clear the 24px minimum target. */
-@media (orientation: landscape) and (max-height: 340px) {
-  .dpad {
-    grid-template-rows: repeat(3, 32px);
-    grid-template-columns: repeat(3, 32px);
-  }
-}
-
 /* "Reduce motion": no entrance pops, banner bounce or score flash. Every
    animated element's resting style is fully visible, so nothing disappears. */
 @media (prefers-reduced-motion: reduce) {

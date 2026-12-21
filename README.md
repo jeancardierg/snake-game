@@ -88,7 +88,7 @@ Every level is generated from its number: speed, colour theme, mirrored wall lay
 
 ## Install on your phone
 
-Open the [game](https://jeancardierg.github.io/snake-game/) and use **Add to Home Screen** in the browser menu. On Android it then opens full screen; on iPhone, which has no full screen for web pages, this is the way to get it. On iPhone the game shows the steps for your browser: tap the 📲 tip in the bottom bar.
+Open the [game](https://jeancardierg.github.io/snake-game/) and use **Add to Home Screen** in the browser menu. On Android it then opens full screen; on iPhone, which has no full screen for web pages, this is the way to get it. On iPhone the game shows the steps for your browser: tap the 📲 tip on the start screen or under ⚙ More.
 
 ---
 

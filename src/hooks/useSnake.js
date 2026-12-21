@@ -43,7 +43,7 @@
  */
 import { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
 import { COLS, ROWS, DIR_QUEUE_MAX } from '../constants';
-import { getLevel, speedAfterFoods, deadEndCells, SPAWN_ROW, SPAWN_HEAD_X, SPAWN_RUNWAY_X } from '../levels';
+import { getLevel, speedAfterFoods, deadEndCells, SPAWN_ROW, SPAWN_HEAD_X } from '../levels';
 import { POOL_SIZE, segPool, initPool, poolPrepend, poolGet } from '../pool';
 import { playStart, playEat, playLevelUp, playDeath } from '../audio';
 import { startMusic, stopMusic, pauseMusic, resumeMusic } from '../music';
@@ -329,9 +329,6 @@ export function useSnake({ turnSteering = false } = {}) {
   const headIdxRef  = useRef(0);                // index of head segment in segPool
   const snakeLenRef = useRef(INIT_SNAKE.length);// live segment count
 
-  // The end of the reserved runway, so it can never collide with an obstacle.
-  // On 13×13: (8,6).
-  const foodRef     = useRef({ x: SPAWN_RUNWAY_X, y: SPAWN_ROW });
   const scoreRef    = useRef(START_SCORE);
   const bestRef     = useRef(best);
   const wrapRef     = useRef(wrap);
@@ -343,13 +340,16 @@ export function useSnake({ turnSteering = false } = {}) {
 
   // Current level's obstacle layout: a Set of x*ROWS+y keys for O(1) collision
   // checks, plus the matching cell list for GameCanvas to render.
-  // useRef has no lazy initialiser, so seed it on the first render instead —
-  // this must be populated before the first tick, and reset() is not called on mount.
-  const obstaclesRef = useRef(null);
-  if (obstaclesRef.current === null) {
+  // useRef has no lazy initialiser, so useState seeds the pool, the layout and
+  // the first food once — before the first tick; reset() is not called on mount.
+  // The food is random like after every Reset (it used to sit 2 cells ahead).
+  const [initial] = useState(() => {
     initPool(INIT_SNAKE);
-    obstaclesRef.current = buildObstacles(START_LEVEL);
-  }
+    const ob = buildObstacles(START_LEVEL);
+    return { ob, food: randomFood(0, INIT_SNAKE.length, ob.set, readWrap()) };
+  });
+  const obstaclesRef = useRef(initial.ob);
+  const foodRef      = useRef(initial.food);
 
   // tickRef holds a reference to the latest tick callback.
   // startLoop's setInterval calls tickRef.current() instead of tick() directly.
@@ -582,7 +582,8 @@ export function useSnake({ turnSteering = false } = {}) {
   const applyDir = useCallback((newDir) => {
     // Any press starts the game from idle — must run before direction filters
     // so that LEFT and RIGHT (filtered as 180°/same relative to INIT_DIR) still work.
-    if (stateRef.current === 'idle') {
+    const starting = stateRef.current === 'idle';
+    if (starting) {
       stateRef.current = 'running';
       setState('running');
       playStart();
@@ -596,16 +597,18 @@ export function useSnake({ turnSteering = false } = {}) {
       ? dirQueueRef.current[dirQueueRef.current.length - 1]
       : dirRef.current;
 
-    if (newDir.x === -last.x && newDir.y === -last.y) return;
-    if (newDir.x === last.x  && newDir.y === last.y)  return;
+    const reverse = newDir.x === -last.x && newDir.y === -last.y;
+    const same    = newDir.x === last.x  && newDir.y === last.y;
 
     // Queue is capped at DIR_QUEUE_MAX (2). Inputs beyond that are dropped
     // intentionally — two buffered turns cover any legitimate play pattern
     // and prevent queue bloat from rapid key-mashing.
-    if (dirQueueRef.current.length < DIR_QUEUE_MAX) {
+    if (!reverse && !same && dirQueueRef.current.length < DIR_QUEUE_MAX) {
       dirQueueRef.current.push(newDir);
       markQueued();
     }
+    // The first press moves the snake at once instead of a full tick later.
+    if (starting) tickRef.current?.();
   }, [startLoop]);
 
   // Steering mode for the current camera, read by steer() at input time.
@@ -742,13 +745,19 @@ export function useSnake({ turnSteering = false } = {}) {
   }, [steer, pause, reset]);
 
   useEffect(() => {
-    // Pause when the tab is hidden. No auto-resume on return: the snake would
+    // Pause when the tab is hidden or the window loses focus. No auto-resume on return: the snake would
     // move before the player's hands are back on the controls.
     const onVisibility = () => {
       if (document.hidden && stateRef.current === 'running') pause();
     };
+    // Same when the window loses focus (another window clicked) without hiding.
+    const onBlur = () => { if (stateRef.current === 'running') pause(); };
     document.addEventListener('visibilitychange', onVisibility);
-    return () => document.removeEventListener('visibilitychange', onVisibility);
+    window.addEventListener('blur', onBlur);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('blur', onBlur);
+    };
   }, [pause]);
 
   useEffect(() => {

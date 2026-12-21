@@ -537,6 +537,11 @@ body {
   .app > .dpad          { grid-column: 2; grid-row: 3; justify-self: center; }
   .app > .controls-hint { grid-row: 4; justify-content: center; }
 }
+/* Short desktop windows use the same layout, but the board column only needs
+   the board's height: centre board + controls instead of a wide gap between. */
+@media (orientation: landscape) and (max-height: 520px) and (hover: hover) and (pointer: fine) {
+  .app { grid-template-columns: minmax(0, calc(100svh - 16px)) auto; justify-content: center; }
+}
 /* Touch landscape: the side column is too narrow for four labels in a row, so
    each button stacks its icon over its word, like a tab bar. */
 @media (orientation: landscape) and (max-height: 520px) and (pointer: coarse) {
@@ -587,6 +592,9 @@ body {
 }
 
 /* ── Debug HUD (?debug) ── */
+/* The HUD is fixed at the top: push the layout down so it never covers the
+   scoreboard (about 4 lines of 11px text). */
+.app.app-debug { padding-top: calc(max(8px, env(safe-area-inset-top)) + 64px); }
 .debug-hud {
   position: fixed;
   top: env(safe-area-inset-top, 0);

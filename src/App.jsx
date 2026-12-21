@@ -118,6 +118,17 @@ export default function App() {
   // instead of keys. Read once; the pointer type doesn't change mid-session.
   const [touch] = useState(() => Boolean(globalThis.matchMedia?.('(pointer: coarse)').matches));
 
+  // A mouse or touch click must not leave a bar button focused: Space / Enter
+  // are game keys, and the browser would also "click" that button again (e.g.
+  // Space mid-run flipping Autopilot). Keyboard clicks (detail 0) keep focus.
+  useEffect(() => {
+    const onClick = (e) => {
+      if (e.detail > 0) e.target.closest?.('.controls-hint button, .scoreboard button, .dpad button')?.blur();
+    };
+    window.addEventListener('click', onClick);
+    return () => window.removeEventListener('click', onClick);
+  }, []);
+
   // ── Cosmetics (Customize menu) ──────────────────────────────────────────────
   // `saved` is what's stored on the device; `draft` is the menu's working copy
   // (null when the menu is closed). The board shows the draft while the menu is
@@ -283,7 +294,7 @@ export default function App() {
   );
 
   return (
-    <div className="app" ref={appRef}>
+    <div className={DEBUG ? "app app-debug" : "app"} ref={appRef}>
       {/* Top bar: score + level badge + best */}
       <Scoreboard score={score} best={best} levelIndex={levelIndex} state={state} onPause={pause} />
 

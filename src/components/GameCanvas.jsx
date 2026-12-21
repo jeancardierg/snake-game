@@ -274,10 +274,12 @@ export function GameCanvas({ headIdxRef, snakeLenRef, foodRef, obstaclesRef, lev
     // ── Lighting ─────────────────────────────────────────────────────────────
     // Daylight-neutral lighting so the grass ground renders true green
     // (the previous red/orange desert lights would tint green toward brown).
-    const ambient = new THREE.AmbientLight(0xfff6ec, 0.4);
+    // Intensities match the Customize preview (cosmetics/preview.js), so skins,
+    // boards and grid lines look the same in game as where they were picked.
+    const ambient = new THREE.AmbientLight(0xfff6ec, 0.96);
     scene.add(ambient);
 
-    const sun = new THREE.DirectionalLight(0xfff4e0, 0.85);
+    const sun = new THREE.DirectionalLight(0xfff4e0, 2.04);
     sun.position.set(-80, 180, -60);
     sun.castShadow = true;
     // Shadow box: the shadow camera looks along the (tilted) light direction, so
@@ -295,7 +297,7 @@ export function GameCanvas({ headIdxRef, snakeLenRef, foodRef, obstaclesRef, lev
     sun.shadow.bias = -0.001;
     scene.add(sun);
 
-    const fill = new THREE.DirectionalLight(0x6688aa, 0.2);
+    const fill = new THREE.DirectionalLight(0x6688aa, 0.48);
     fill.position.set(60, 80, 80);
     scene.add(fill);
 

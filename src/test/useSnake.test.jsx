@@ -95,6 +95,16 @@ describe('initial state', () => {
     expect(result.current.best).toBe(0);
   });
 
+  it('places the first food at random, not always 2 cells ahead', () => {
+    const spy = vi.spyOn(Math, 'random');
+    spy.mockReturnValue(0);
+    const a = renderHook(() => useSnake()).result.current.foodRef.current;
+    spy.mockReturnValue(0.999);
+    const b = renderHook(() => useSnake()).result.current.foodRef.current;
+    spy.mockRestore();
+    expect(a).not.toEqual(b);
+  });
+
   it('food is not placed on any initial snake segment', () => {
     const { result } = renderHook(() => useSnake());
     const food = result.current.foodRef.current;
@@ -160,6 +170,14 @@ describe('state machine', () => {
 });
 
 // ─── Direction queue ──────────────────────────────────────────────────────────
+
+describe('first press', () => {
+  it('moves the snake at once instead of a full tick later', () => {
+    const { result } = renderHook(() => useSnake());
+    act(() => result.current.applyDir(DIR.UP));
+    expect({ ...segPool[result.current.headIdxRef.current % POOL_SIZE] }).toMatchObject({ x: SPAWN_HEAD_X, y: SPAWN_ROW - 1 });
+  });
+});
 
 describe('direction queue', () => {
   it('rejects 180° reversal while moving up', () => {
@@ -397,12 +415,12 @@ describe('buildObstacles', () => {
 describe('obstacles', () => {
   it('kills the snake when the head runs into one', () => {
     const { result } = renderHook(() => useSnake());
-    act(() => result.current.applyDir(DIR.UP));   // head at the spawn cell, moving up
+    act(() => result.current.applyDir(DIR.UP));   // the first press steps at once: head one row up
     act(() => {
       // Wall off the cell directly ahead
       result.current.obstaclesRef.current = {
-        set: new Set([SPAWN_HEAD_X * ROWS + SPAWN_ROW - 1]),
-        cells: [{ x: SPAWN_HEAD_X, y: SPAWN_ROW - 1 }],
+        set: new Set([SPAWN_HEAD_X * ROWS + SPAWN_ROW - 2]),
+        cells: [{ x: SPAWN_HEAD_X, y: SPAWN_ROW - 2 }],
       };
     });
     tick(0);
@@ -604,7 +622,7 @@ describe('wrap mode', () => {
     const { result } = renderHook(() => useSnake());
     act(() => result.current.toggleWrap());
     act(() => result.current.applyDir(DIR.UP));
-    for (let i = 0; i <= SPAWN_ROW; i++) tick();   // up to row 0, then across the edge
+    for (let i = 0; i < SPAWN_ROW; i++) tick();   // up to row 0, then across the edge (the press took one step)
     expect(result.current.state).toBe('running');
     expect(headOf(result)).toMatchObject({ x: SPAWN_HEAD_X, y: ROWS - 1 });
   });
@@ -614,7 +632,7 @@ describe('wrap mode', () => {
     act(() => { result.current.foodRef.current = { x: 0, y: 0 }; });  // off the path
     act(() => result.current.toggleWrap());
     act(() => result.current.applyDir(DIR.RIGHT));   // starts the run (already heading right)
-    const steps = COLS - SPAWN_HEAD_X;     // to the last column, then across the edge
+    const steps = COLS - SPAWN_HEAD_X - 1; // to the last column, then across the edge (the press took one step)
     for (let i = 0; i < steps; i++) tick();
     expect(result.current.state).toBe('running');
     expect(headOf(result)).toMatchObject({ x: 0, y: SPAWN_ROW });
@@ -741,6 +759,13 @@ describe('visibility change', () => {
       Object.defineProperty(document, 'hidden', { value: false, configurable: true });
       document.dispatchEvent(new Event('visibilitychange'));
     });
+    expect(result.current.state).toBe('paused');
+  });
+
+  it('auto-pauses when the window loses focus while running', () => {
+    const { result } = renderHook(() => useSnake());
+    act(() => result.current.applyDir(DIR.UP));
+    act(() => { window.dispatchEvent(new Event('blur')); });
     expect(result.current.state).toBe('paused');
   });
 

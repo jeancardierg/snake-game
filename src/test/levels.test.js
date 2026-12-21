@@ -14,7 +14,7 @@ import { COLS, ROWS, MAX_OBSTACLES } from '../constants';
 import {
   getLevel, mulberry32, isReachable, generateObstacles, deadEndCells,
   foodsForLevel, scoreNextFor, SPAWN_ROW, SPAWN_RUNWAY_X, SPAWN_HEAD_X,
-  obstacleTarget,
+  obstacleTarget, contrastRatio,
 } from '../levels';
 
 const RANGE = 200;
@@ -276,6 +276,15 @@ describe('generateObstacles', () => {
   it('returns a reachable layout for every seed it is given', () => {
     for (let seed = 0; seed < 60; seed++) {
       expect(isReachable(generateObstacles(20, mulberry32(seed)))).toBe(true);
+    }
+  });
+});
+
+describe('theme contrast', () => {
+  it('keeps walls at least 2:1 against the ground on every level, hue-rotated cycles included', () => {
+    for (let n = 0; n < 100; n++) {
+      const { theme, id } = getLevel(n);
+      expect(contrastRatio(theme.obstacle, theme.ground), id).toBeGreaterThanOrEqual(2);
     }
   });
 });

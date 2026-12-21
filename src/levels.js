@@ -141,9 +141,40 @@ function shiftHueCss(css, deg) {
   return '#' + n.toString(16).padStart(6, '0');
 }
 
+/** WCAG contrast ratio between two 0xRRGGBB integers. */
+export function contrastRatio(a, b) {
+  const lum = (h) => {
+    const [r, g, bl] = [(h >> 16) & 255, (h >> 8) & 255, h & 255]
+      .map((v) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+  };
+  const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+/**
+ * Walls must stay readable after a hue rotation: push their lightness away from
+ * the ground until 2:1, the other way if that runs out of range.
+ */
+function readableObstacle(obstacle, ground) {
+  const toHsl = (h) => rgbToHsl(((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255);
+  const toHex = ([r, g, b]) => (Math.round(r * 255) << 16) | (Math.round(g * 255) << 8) | Math.round(b * 255);
+  const [h, s, l0] = toHsl(obstacle);
+  const first = l0 < toHsl(ground)[2] ? -0.01 : 0.01;
+  for (const step of [first, -first]) {
+    for (let l = l0; l >= 0 && l <= 1; l += step) {
+      const out = toHex(hslToRgb(h, s, l));
+      if (contrastRatio(out, ground) >= 2) return out;
+    }
+  }
+  return obstacle;
+}
+
 // ─── Themes ───────────────────────────────────────────────────────────────────
 // Colors are three.js hex integers except `accent`, a CSS string used by the DOM
 // chrome (Scoreboard, LevelBar, Overlay, DPad). `label` is the display name.
+// Walls keep at least 2:1 contrast with the ground (levels.test.js checks it),
+// so obstacles stay readable on the dark late themes.
 //
 // music: root is a MIDI note number, scale keys into SCALES in music.js.
 export const THEMES = [
@@ -178,7 +209,7 @@ export const THEMES = [
   {
     label: 'INSANE',
     accent: '#e03060',
-    bg: 0x2a0812, ground: 0x6e1030, grid: 0x45081c, obstacle: 0x1a0410,
+    bg: 0x2a081f, ground: 0x851360, grid: 0x430a30, obstacle: 0x1a0410,
     ambient: 0xffd8e4, sun: 0xff7098, fill: 0x8844aa, food: 0x101010,
     music: { root: 53, scale: 'phrygian',   wave: 'sawtooth', bpm: 124 },
   },
@@ -192,28 +223,28 @@ export const THEMES = [
   {
     label: 'NEBULA',
     accent: '#b070f0',
-    bg: 0x180a30, ground: 0x3e2068, grid: 0x281046, obstacle: 0x6a3aa8,
+    bg: 0x180a30, ground: 0x3e2068, grid: 0x281046, obstacle: 0x7a44be,
     ambient: 0xe8dcff, sun: 0xc0a0ff, fill: 0x5f4a99, food: 0x0e0818,
     music: { root: 58, scale: 'minor',      wave: 'triangle', bpm: 100 },
   },
   {
     label: 'CIRCUIT',
     accent: '#30e0c0',
-    bg: 0x08201e, ground: 0x134540, grid: 0x1f7a6e, obstacle: 0x0c2f2b,
+    bg: 0x08201e, ground: 0x134540, grid: 0x1f7a6e, obstacle: 0x2a9585,
     ambient: 0xdcfff8, sun: 0xa8fff0, fill: 0x338877, food: 0x061412,
     music: { root: 64, scale: 'pentatonic', wave: 'square',   bpm: 118 },
   },
   {
     label: 'EMBERFALL',
     accent: '#ff8c42',
-    bg: 0x241410, ground: 0x5c3020, grid: 0x7a4028, obstacle: 0x120a08,
+    bg: 0x241410, ground: 0x6d3926, grid: 0x7a4028, obstacle: 0x120a08,
     ambient: 0xffe8d0, sun: 0xffab68, fill: 0x996644, food: 0x0f0806,
     music: { root: 56, scale: 'mixolydian', wave: 'sawtooth', bpm: 110 },
   },
   {
     label: 'MONOLITH',
     accent: '#c0c8d0',
-    bg: 0x14181c, ground: 0x3a4148, grid: 0x545c66, obstacle: 0x0a0d10,
+    bg: 0x14181c, ground: 0x414950, grid: 0x545c66, obstacle: 0x0a0d10,
     ambient: 0xeef2f6, sun: 0xdde4ec, fill: 0x667788, food: 0x080a0c,
     music: { root: 50, scale: 'minor',      wave: 'square',   bpm: 128 },
   },
@@ -445,7 +476,8 @@ function buildLevel(n) {
     ? { bg: base.bg, ground: base.ground, grid: base.grid, obstacle: base.obstacle,
         ambient: base.ambient, sun: base.sun, fill: base.fill, food: base.food }
     : { bg: shiftHue(base.bg, deg), ground: shiftHue(base.ground, deg),
-        grid: shiftHue(base.grid, deg), obstacle: shiftHue(base.obstacle, deg),
+        grid: shiftHue(base.grid, deg),
+        obstacle: readableObstacle(shiftHue(base.obstacle, deg), shiftHue(base.ground, deg)),
         ambient: base.ambient, sun: base.sun,      // light tints stay neutral
         fill: shiftHue(base.fill, deg), food: base.food };
 

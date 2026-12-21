@@ -114,7 +114,7 @@ Open http://localhost:5173/snake-game/ in your browser.
 | `npm run build` | Build for production into `dist/` |
 | `npm run preview` | Serve the production build locally |
 | `npm run lint` | Run ESLint |
-| `npm test` | Run the Vitest suite once (306 tests across 19 files) |
+| `npm test` | Run the Vitest suite once (313 tests across 20 files) |
 | `npm run test:watch` | Run Vitest in watch mode |
 
 **Jumping to a level.** Append `?level=N` (0-based) to the URL to start on that

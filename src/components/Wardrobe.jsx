@@ -14,7 +14,7 @@
  *   onClose     function  — close (unsaved picks are dropped)
  *   onResume    function  — close and resume; null when there's no game to resume
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { WardrobePreview } from './WardrobePreview';
 import { getLevel } from '../levels';
 import { SKINS } from '../cosmetics/skins';
@@ -72,6 +72,12 @@ function Thumb({ url }) {
 
 export function Wardrobe({ loadout, levelIndex, dirty, onChange, onShuffle, onSave, onClose, onResume }) {
   const [tab, setTab] = useState('skin');
+  // On open and on each tab, bring the current pick into view: it can sit in a
+  // group below the fold (Coral is under Signature, the last skin group).
+  const bodyRef = useRef(null);
+  useEffect(() => {
+    bodyRef.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView?.({ block: 'nearest' });
+  }, [tab]);
   const [savedNote, setSavedNote] = useState(false);
 
   // Game keys (P, arrows, WASD, Enter/Space) must not reach the game while the
@@ -139,7 +145,7 @@ export function Wardrobe({ loadout, levelIndex, dirty, onChange, onShuffle, onSa
         ))}
       </div>
 
-      <div className="ward-body" role="tabpanel" id={`ward-panel-${tab}`} aria-labelledby={`ward-tab-${tab}`}>
+      <div className="ward-body" ref={bodyRef} role="tabpanel" id={`ward-panel-${tab}`} aria-labelledby={`ward-tab-${tab}`}>
         {tab === 'skin' && ['Halloween', 'Seasonal', 'Signature'].map((g) => (
           <Group key={g} label={g}>{SKINS.filter((s) => s.group === g).map(skinTile)}</Group>
         ))}
